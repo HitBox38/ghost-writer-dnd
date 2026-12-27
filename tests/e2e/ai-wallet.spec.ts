@@ -24,6 +24,8 @@ test("the published SDK connects, generates without a key, and follows wallet ch
       },
       request: async (method, params) => {
         if (method === "chat") {
+          if (!sessionStorage.getItem("test:approved"))
+            throw Object.assign(new Error("Site revoked"), { code: "site_not_connected" });
           await recordChat(JSON.stringify(params));
           return {
             finishReason: "stop",
@@ -57,6 +59,18 @@ test("the published SDK connects, generates without a key, and follows wallet ch
   expect(chats).toHaveLength(1);
   expect(chats[0]).toContain("At the tavern");
   expect(chats[0]).toContain(characterFixture.name);
+  // The extension can revoke approval without delivering an onLink notification.
+  await page.evaluate(() => sessionStorage.removeItem("test:approved"));
+  await generate.click();
+  await expect(page.getByRole("button", { name: "Switch to an API key" })).toBeVisible();
+  await expect(generate).toBeDisabled();
+  const lostAccess = page.getByText("Reconnect AI Wallet to generate lines.", { exact: true });
+  await expect(lostAccess).toBeVisible();
+  await page.getByRole("button", { name: "Reconnect AI Wallet" }).click();
+  await expect(generate).toBeEnabled();
+  await expect(lostAccess).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("test:approved"))).toBe("yes");
+  expect(chats).toHaveLength(1);
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("test:link", {

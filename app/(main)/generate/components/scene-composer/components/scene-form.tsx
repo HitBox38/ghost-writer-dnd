@@ -9,6 +9,8 @@ import { walletEnabled } from "@/stores/wallet-store";
 import type { useSceneComposer } from "@/app/(main)/generate/components/scene-composer/hooks/use-scene-composer";
 export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer> }) => {
   const { onGenerate, generation, resultCount, settings, error, isGenerating } = state;
+  const { wallet } = generation;
+  const hasPdf = Boolean(generation.activeCharacter?.characterSheet);
   return (
     <form
       className="scene-form"
@@ -25,25 +27,17 @@ export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer
     >
       <SceneFields state={state} />
       <SidebarFooter className="scene-footer">
-        {generation.wallet.selected && generation.activeCharacter?.characterSheet ? (
+        {wallet.selected && (hasPdf || (!wallet.connection && !wallet.busy)) ? (
           <p className="inline-notice">
-            AI Wallet beta only supports text. This character has a PDF.{" "}
-            <button
-              type="button"
-              className="text-action underline"
-              onClick={generation.wallet.switchToApiKey}
-            >
+            {hasPdf
+              ? "AI Wallet beta only supports text. This character has a PDF."
+              : "AI Wallet disconnected. Reconnect in AI settings."}{" "}
+            <button type="button" className="text-action underline" onClick={wallet.switchToApiKey}>
               Switch to an API key
             </button>
           </p>
-        ) : generation.wallet.selected &&
-          !generation.wallet.connection &&
-          !generation.wallet.busy ? (
-          <p className="inline-notice">
-            AI Wallet disconnected. Reconnect in AI settings or switch to an API key.
-          </p>
         ) : (
-          !generation.wallet.selected &&
+          !wallet.selected &&
           !settings.apiKey && (
             <p className="inline-notice">
               {walletEnabled

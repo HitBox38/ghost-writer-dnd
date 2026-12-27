@@ -120,6 +120,7 @@ const runGeneration = async (
           generationType,
           resultCount,
           context,
+          wallet.invalidateConnection,
         )
       : await generateFlavorTextAction(
           activeCharacter,
@@ -142,6 +143,8 @@ const runGeneration = async (
       toast.success(`Generated ${results.length} lines for ${activeCharacter.name}`);
     }
   } catch (error) {
+    // Lost access is shown on the wallet and clears on reconnect, independent of the scene.
+    if (wallet.selected && wallet.connection !== useWalletStore.getState().connection) return;
     if (isCurrent()) {
       const message =
         error instanceof Error ? error.message : "Couldn't generate lines. Please try again.";

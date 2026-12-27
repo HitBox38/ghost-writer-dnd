@@ -17,9 +17,22 @@ const messages: Partial<Record<WalletFailureCode, string>> = {
   conversation_too_long: "Shorten your character details or scene and try again.",
 };
 
+type WalletFailure = { code?: WalletFailureCode; status?: number; reason?: string } | null;
+
+export const requiresWalletReconnect = (error: unknown) => {
+  const failure = error as WalletFailure;
+  return (
+    failure?.status === 401 ||
+    failure?.code === "site_not_connected" ||
+    failure?.code === "no_account"
+  );
+};
+
 export const walletError = (error: unknown): string => {
-  const failure = error as { code?: WalletFailureCode; status?: number; reason?: string } | null;
+  const failure = error as WalletFailure;
   if (failure?.code && Object.hasOwn(messages, failure.code)) return messages[failure.code]!;
+  if (failure?.status === 401) return messages.site_not_connected!;
+  if (failure?.status === 410) return messages.wallet_updated!;
   if (failure?.status === 429) return limit;
   if (failure?.reason === "declined") return messages.site_declined!;
   if (failure?.reason === "closed") return messages.wallet_window_closed!;

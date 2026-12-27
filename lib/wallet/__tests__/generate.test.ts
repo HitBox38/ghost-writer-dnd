@@ -45,6 +45,7 @@ it("refuses web sessions, disconnected wallets, and PDFs before dispatch", async
 
 it.each([
   [{ status: 429 }, /limit/],
+  [{ status: 410 }, /Reload this page/],
   [{ code: "wallet_locked" }, /Unlock/],
   [{ code: "account_no_credit" }, /credits/],
   [new Error("private provider payload"), /Check your wallet/],

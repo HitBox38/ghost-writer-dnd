@@ -5,6 +5,7 @@ import { SettingsScreen } from "@/components/settings/settings-screen";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useCharacterStore } from "@/stores/character-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import * as wallet from "@/stores/wallet-store";
 import { characterFixture } from "@/tests/fixtures/characters";
 import { storage } from "@/lib/storage";
 import { testProviderAction } from "@/app/(main)/settings/actions";
@@ -59,6 +60,14 @@ beforeEach(() => {
   vi.mocked(testProviderAction).mockResolvedValue(true);
 });
 afterEach(() => vi.restoreAllMocks());
+it("keeps a single connections heading when the wallet beta is disabled", () => {
+  vi.spyOn(wallet, "walletEnabled", "get").mockReturnValue(false);
+  render(<SettingsScreen section="connections" />);
+  expect(screen.getByRole("heading", { name: "AI connections" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "API keys" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "AI Wallet beta" })).toBeNull();
+  expect(screen.getByText("Anthropic", { selector: "strong" })).toBeVisible();
+});
 it("waits for hydration and provides direct section navigation", async () => {
   useCharacterStore.setState({
     initialized: false,

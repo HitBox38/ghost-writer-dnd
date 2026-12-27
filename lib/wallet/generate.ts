@@ -1,7 +1,7 @@
 import type { ConnectedState } from "@tensorpass/aiconnect";
 import { buildPromptText, parseResults } from "@/lib/ai-generator/helpers";
 import type { CharacterProfile, GenerationType } from "@/lib/types";
-import { walletError } from "./errors";
+import { requiresWalletReconnect, walletError } from "./errors";
 
 export const generateWithWallet = async (
   connection: ConnectedState | null,
@@ -9,6 +9,7 @@ export const generateWithWallet = async (
   type: GenerationType,
   count: number,
   context: string,
+  onConnectionLost?: (connection: ConnectedState, message: string) => void,
 ) => {
   if (!connection || connection.account)
     throw new Error("Connect with AI Wallet to generate lines.");
@@ -20,7 +21,9 @@ export const generateWithWallet = async (
       signal: AbortSignal.timeout(120_000),
     })
     .catch((error: unknown) => {
-      throw new Error(walletError(error));
+      const message = walletError(error);
+      if (requiresWalletReconnect(error)) onConnectionLost?.(connection, message);
+      throw new Error(message);
     });
   if (response.finishReason !== "stop")
     throw new Error("AI Wallet couldn't finish the answer. Try a different prompt or fewer lines.");

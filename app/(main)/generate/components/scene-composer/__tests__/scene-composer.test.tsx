@@ -5,6 +5,7 @@ import GeneratePage from "@/app/(main)/generate/page";
 import { useCharacterStore } from "@/stores/character-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { useWalletStore } from "@/stores/wallet-store";
 import { characterFixture, quipFixtures } from "@/tests/fixtures/characters";
 import { generateFlavorTextAction } from "@/app/(main)/generate/actions";
 import { getProviderModelsAction } from "@/app/(main)/generate/model-actions";
@@ -79,7 +80,10 @@ beforeEach(() => {
         ],
   );
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useWalletStore.setState(useWalletStore.getInitialState());
+});
 it("passes edited scene, count, provider, model and creativity to generation", async () => {
   render(<GeneratePage />);
   const user = userEvent.setup();
@@ -290,6 +294,16 @@ it("keeps draft values through collapsing and expands with keyboard focus", asyn
     ).toHaveFocus(),
   );
   expect(screen.getByLabelText("What's happening?")).toHaveValue("Keep this");
+});
+it("lets a disconnected wallet switch to a saved key with AI settings collapsed", async () => {
+  useWalletStore.setState({ selected: true, connection: null });
+  render(<GeneratePage />);
+  const generate = screen.getByRole("button", { name: "Generate lines" });
+  expect(generate).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Switch to an API key" }));
+  expect(generate).toBeEnabled();
+  expect(useWalletStore.getState().selected).toBe(false);
+  expect(generateFlavorTextAction).not.toHaveBeenCalled();
 });
 it("shows provider configuration guidance and rejects invalid counts", async () => {
   useSettingsStore.getState().setApiKey("");

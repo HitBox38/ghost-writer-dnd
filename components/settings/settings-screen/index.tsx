@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { FolioSelect } from "@/components/folio-select";
 import { useCharacterStore } from "@/stores/character-store";
+import { walletEnabled } from "@/stores/wallet-store";
 import { AI_PROVIDERS } from "@/lib/types";
 import { SECTIONS } from "@/components/settings/settings-screen/constants";
 import { ProviderConnection } from "@/components/settings/settings-screen/components/provider-connection";
@@ -59,7 +60,7 @@ export const SettingsScreen = ({ section }: { section: "connections" | "appearan
             <>
               <h2>AI connections</h2>
               <WalletConnection />
-              <h3 className="api-keys-heading">API keys</h3>
+              {walletEnabled && <h3 className="api-keys-heading">API keys</h3>}
               <p className="settings-intro">
                 Keys are saved in this browser and sent through Ghost Writer to your provider when
                 you load models, test a connection or generate lines.
