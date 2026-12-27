@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 import { seed, localCharacters } from "@/tests/e2e/helpers";
 import { characterSheetPdf } from "@/tests/fixtures/pdf";
@@ -109,9 +110,13 @@ for (const path of ["/characters/new", "/characters/merrin/edit"]) {
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "New sheet.pdf" });
     await expect(dialog.locator(".react-pdf__Page__textContent")).toContainText("Unsaved bard");
+    // Linux WebKit may replace spaces in the browser's suggested filename.
+    const link = dialog.getByRole("link", { name: "Download PDF" });
+    await expect(link).toHaveAttribute("download", "New sheet.pdf");
     const downloaded = page.waitForEvent("download");
-    await dialog.getByRole("link", { name: "Download PDF" }).click();
-    expect((await downloaded).suggestedFilename()).toBe("New sheet.pdf");
+    await link.click();
+    const file = await downloaded;
+    expect(await readFile(await file.path())).toEqual(replacement);
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
