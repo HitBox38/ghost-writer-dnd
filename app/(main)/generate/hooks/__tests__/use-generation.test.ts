@@ -48,9 +48,36 @@ beforeEach(() => {
   vi.mocked(generateFlavorTextAction).mockResolvedValue(quipFixtures);
 });
 afterEach(() => {
-  useWalletStore.setState(useWalletStore.getInitialState());
+  act(() => useWalletStore.setState(useWalletStore.getInitialState()));
 });
 describe("wallet generation", () => {
+  it.each([
+    [{ status: 429 }, /usage limit/],
+    [{ code: "site_not_connected" }, /reconnect/i],
+  ] as const)(
+    "reports a failed request after a wallet model change (%o)",
+    async (failure, message) => {
+      const chat = vi.fn().mockRejectedValueOnce(failure);
+      const connection = {
+        status: "connected",
+        providerName: "Auto",
+        session: { providerId: "aiwallet", model: "", chat },
+      } as const;
+      useWalletStore.setState({ selected: true, connection });
+      const { result } = renderHook(useGeneration);
+      const updated = { ...connection, model: "new-model" };
+      await act(async () => {
+        const pending = result.current.handleGenerate();
+        useWalletStore.setState({ connection: updated });
+        await pending;
+      });
+      expect(result.current.wallet.connection).toBe(updated);
+      expect(result.current.error).toMatch(message);
+      expect(toast.error).toHaveBeenCalledWith(result.current.error);
+      expect(result.current.isGenerating).toBe(false);
+    },
+  );
+
   it("blocks keyboard generation for a PDF or disconnected wallet even with a saved key", async () => {
     const chat = vi.fn();
     useWalletStore.setState({

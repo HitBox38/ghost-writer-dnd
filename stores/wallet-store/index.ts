@@ -20,7 +20,7 @@ interface WalletStore {
   restore: () => void;
   connect: () => Promise<void>;
   openApp: () => Promise<void>;
-  invalidateConnection: (connection: ConnectedState, message: string) => void;
+  invalidateConnection: (connection: ConnectedState, message: string) => boolean;
   disconnect: () => Promise<void>;
   switchToApiKey: () => void;
 }
@@ -123,9 +123,10 @@ export const useWalletStore = create<WalletStore>((set, get) => {
     connect: () => connect(false),
     invalidateConnection: (connection, message) => {
       // A delayed chat failure must not invalidate a newer account.
-      if (connection !== get().connection) return;
+      if (connection !== get().connection) return false;
       needsReconnect = true;
       set({ connection: null, error: message });
+      return true;
     },
     openApp: async () => {
       if (!client || get().busy) return;

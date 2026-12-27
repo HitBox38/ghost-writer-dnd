@@ -13,6 +13,7 @@ const messages: Partial<Record<WalletFailureCode, string>> = {
   site_not_connected: "Reconnect AI Wallet to generate lines.",
   no_account: "Add an account in AI Wallet, then reconnect.",
   account_signed_out: "Sign in again in AI Wallet, then retry.",
+  account_key_invalid: "Check this account's API key in AI Wallet, then retry.",
   wallet_updated: "AI Wallet was updated. Reload this page to reconnect.",
   conversation_too_long: "Shorten your character details or scene and try again.",
 };
@@ -22,16 +23,16 @@ type WalletFailure = { code?: WalletFailureCode; status?: number; reason?: strin
 export const requiresWalletReconnect = (error: unknown) => {
   const failure = error as WalletFailure;
   return (
-    failure?.status === 401 ||
     failure?.code === "site_not_connected" ||
-    failure?.code === "no_account"
+    failure?.code === "no_account" ||
+    (!failure?.code && failure?.status === 401)
   );
 };
 
 export const walletError = (error: unknown): string => {
   const failure = error as WalletFailure;
   if (failure?.code && Object.hasOwn(messages, failure.code)) return messages[failure.code]!;
-  if (failure?.status === 401) return messages.site_not_connected!;
+  if (requiresWalletReconnect(failure)) return messages.site_not_connected!;
   if (failure?.status === 410) return messages.wallet_updated!;
   if (failure?.status === 429) return limit;
   if (failure?.reason === "declined") return messages.site_declined!;

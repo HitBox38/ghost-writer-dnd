@@ -57,6 +57,18 @@ it.each([
   expect(chat).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  ["account_signed_out", /Sign in again/],
+  ["account_key_invalid", /API key/],
+] as const)("keeps the wallet connected on a provider 401 with %s", async (code, guidance) => {
+  const onConnectionLost = vi.fn();
+  chat.mockRejectedValueOnce({ status: 401, code });
+  await expect(
+    generateWithWallet(wallet, characterFixture, "mockery", 1, "", onConnectionLost),
+  ).rejects.toThrow(guidance);
+  expect(onConnectionLost).not.toHaveBeenCalled();
+});
+
 it.each(["length", "stop"] as const)(
   "rejects incomplete or unformatted answers (%s)",
   async (finishReason) => {

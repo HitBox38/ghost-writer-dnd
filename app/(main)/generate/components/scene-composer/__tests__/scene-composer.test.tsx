@@ -82,7 +82,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  useWalletStore.setState(useWalletStore.getInitialState());
+  act(() => useWalletStore.setState(useWalletStore.getInitialState()));
 });
 it("passes edited scene, count, provider, model and creativity to generation", async () => {
   render(<GeneratePage />);
@@ -295,6 +295,29 @@ it("keeps draft values through collapsing and expands with keyboard focus", asyn
   );
   expect(screen.getByLabelText("What's happening?")).toHaveValue("Keep this");
 });
+it("shows missing-account guidance with AI settings closed and clears it on reconnect", async () => {
+  const connection = {
+    status: "connected",
+    providerName: "Auto",
+    session: {
+      providerId: "aiwallet",
+      model: "",
+      chat: vi.fn().mockRejectedValueOnce({ code: "no_account" }),
+    },
+  } as const;
+  useWalletStore.setState({ selected: true, connection });
+  render(<GeneratePage />);
+  const generate = screen.getByRole("button", { name: "Generate lines" });
+  await userEvent.click(generate);
+  expect(screen.getByText("AI settings").closest("details")).not.toHaveAttribute("open");
+  const guidance = /Add an account in AI Wallet, then reconnect/;
+  expect(await screen.findByText(guidance)).toBeVisible();
+  expect(generate).toBeDisabled();
+  act(() => useWalletStore.setState({ connection, error: null }));
+  expect(screen.queryByText(guidance)).toBeNull();
+  expect(generate).toBeEnabled();
+});
+
 it("lets a disconnected wallet switch to a saved key with AI settings collapsed", async () => {
   useWalletStore.setState({ selected: true, connection: null });
   render(<GeneratePage />);

@@ -4,7 +4,7 @@ import { LoaderCircle, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWalletStore, walletEnabled } from "@/stores/wallet-store";
 
-export const WalletConnection = () => {
+export const WalletConnection = ({ showError = true }: { showError?: boolean }) => {
   const { selected, connection, busy, error, install, ...actions } = useWalletStore();
   if (!walletEnabled) return null;
   return (
@@ -38,7 +38,7 @@ export const WalletConnection = () => {
             </p>
           )}
         </div>
-        {error && (
+        {showError && error && (
           <p className="inline-error" role="alert">
             {error}
           </p>

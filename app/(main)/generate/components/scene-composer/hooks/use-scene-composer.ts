@@ -18,7 +18,15 @@ export const useSceneComposer = ({
   showHideButton?: boolean;
   contextRef?: Ref<HTMLTextAreaElement>;
 }) => {
-  const { settings, generationType, context, resultCount, isGenerating, error } = generation;
+  const { settings, generationType, context, resultCount, isGenerating, error, wallet } =
+    generation;
+  const disconnectedWalletNotice =
+    wallet.selected &&
+    !wallet.connection &&
+    !wallet.busy &&
+    !generation.activeCharacter?.characterSheet
+      ? (wallet.error ?? "AI Wallet disconnected. Reconnect in AI settings.")
+      : null;
   const providerName = AI_PROVIDERS.find(({ id }) => id === settings.provider)?.name ?? "Provider";
   const reasoningEffort =
     settings.provider === "cohere" ||
@@ -61,6 +69,7 @@ export const useSceneComposer = ({
     onHide,
     onGenerate,
     generation,
+    disconnectedWalletNotice,
     generationType,
     contextRef,
     context,

@@ -10,7 +10,10 @@ import type { useSceneComposer } from "@/app/(main)/generate/components/scene-co
 export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer> }) => {
   const { onGenerate, generation, resultCount, settings, error, isGenerating } = state;
   const { wallet } = generation;
-  const hasPdf = Boolean(generation.activeCharacter?.characterSheet);
+  const walletNotice =
+    wallet.selected && generation.activeCharacter?.characterSheet
+      ? "AI Wallet beta only supports text. This character has a PDF."
+      : state.disconnectedWalletNotice;
   return (
     <form
       className="scene-form"
@@ -27,11 +30,9 @@ export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer
     >
       <SceneFields state={state} />
       <SidebarFooter className="scene-footer">
-        {wallet.selected && (hasPdf || (!wallet.connection && !wallet.busy)) ? (
+        {walletNotice ? (
           <p className="inline-notice">
-            {hasPdf
-              ? "AI Wallet beta only supports text. This character has a PDF."
-              : "AI Wallet disconnected. Reconnect in AI settings."}{" "}
+            <span role={state.disconnectedWalletNotice ? "alert" : undefined}>{walletNotice}</span>{" "}
             <button type="button" className="text-action underline" onClick={wallet.switchToApiKey}>
               Switch to an API key
             </button>

@@ -104,6 +104,7 @@ const runGeneration = async (
   const id = activeCharacter.id;
   const { generationType, context, resultCount } = session;
   const requestId = crypto.randomUUID();
+  let invalidatedWallet = false;
   const isCurrent = () =>
     useWorkspaceStore.getState().sessions[id]?.requestId === requestId &&
     useCharacterStore.getState().characters.some((character) => character.id === id);
@@ -120,7 +121,9 @@ const runGeneration = async (
           generationType,
           resultCount,
           context,
-          wallet.invalidateConnection,
+          (connection, message) => {
+            invalidatedWallet = wallet.invalidateConnection(connection, message);
+          },
         )
       : await generateFlavorTextAction(
           activeCharacter,
@@ -144,8 +147,7 @@ const runGeneration = async (
     }
   } catch (error) {
     // Lost access is shown on the wallet and clears on reconnect, independent of the scene.
-    if (wallet.selected && wallet.connection !== useWalletStore.getState().connection) return;
-    if (isCurrent()) {
+    if (!invalidatedWallet && isCurrent()) {
       const message =
         error instanceof Error ? error.message : "Couldn't generate lines. Please try again.";
       updateSession(id, {

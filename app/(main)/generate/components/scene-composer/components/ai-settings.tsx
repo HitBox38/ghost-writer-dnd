@@ -23,7 +23,7 @@ export const AiSettings = ({ state }: { state: ReturnType<typeof useSceneCompose
         <ChevronDown className="ai-settings-chevron" size={15} aria-hidden="true" />
       </summary>
       <div className="ai-settings-body">
-        {walletFirst && <WalletConnection />}
+        {walletFirst && <WalletConnection showError={!state.disconnectedWalletNotice} />}
         {!generation.wallet.selected && (
           <>
             <AiEngine state={state} />

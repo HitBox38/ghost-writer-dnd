@@ -199,7 +199,9 @@ it.each([{ code: "site_not_connected" }, { code: "no_account" }, { status: 401 }
     await user.click(screen.getByRole("button", { name: "Reconnect AI Wallet" }));
     expect(sdk.connect).toHaveBeenCalledTimes(2);
     expect(screen.getByText("In use · OpenRouter")).toBeVisible();
-    act(() => invalidateConnection(connection!, "Late failure"));
+    act(() => {
+      expect(invalidateConnection(connection!, "Late failure")).toBe(false);
+    });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(useWalletStore.getState().connection).toBe(sdk.state);
   },
