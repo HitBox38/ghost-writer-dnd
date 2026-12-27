@@ -10,6 +10,7 @@ import { SECTIONS } from "@/components/settings/settings-screen/constants";
 import { ProviderConnection } from "@/components/settings/settings-screen/components/provider-connection";
 import { AppearanceSettings } from "@/components/settings/settings-screen/components/appearance-settings";
 import { DataSettings } from "@/components/settings/settings-screen/components/data-settings";
+import { WalletConnection } from "@/components/wallet-connection";
 export const SettingsScreen = ({ section }: { section: "connections" | "appearance" | "data" }) => {
   const router = useRouter();
   const initialized = useCharacterStore((state) => state.initialized);
@@ -57,10 +58,11 @@ export const SettingsScreen = ({ section }: { section: "connections" | "appearan
           ) : section === "connections" ? (
             <>
               <h2>AI connections</h2>
+              <WalletConnection />
+              <h3 className="api-keys-heading">API keys</h3>
               <p className="settings-intro">
-                Connect the provider you want to write with. Keys are stored in this browser and
-                sent through the app server to your chosen provider when generating or testing.
-                Connection tests use a small provider request.
+                Keys are saved in this browser and sent through Ghost Writer to your provider when
+                you load models, test a connection or generate lines.
               </p>
               {AI_PROVIDERS.map((provider) => (
                 <ProviderConnection key={provider.id} provider={provider} />

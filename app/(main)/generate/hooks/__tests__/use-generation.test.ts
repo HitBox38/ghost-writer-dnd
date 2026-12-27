@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useWalletStore } from "@/stores/wallet-store";
 import { act, renderHook } from "@testing-library/react";
 import { useGeneration } from "@/app/(main)/generate/hooks/use-generation";
 import { useCharacterStore } from "@/stores/character-store";
@@ -45,6 +46,62 @@ beforeEach(() => {
     },
   });
   vi.mocked(generateFlavorTextAction).mockResolvedValue(quipFixtures);
+});
+afterEach(() => {
+  useWalletStore.setState(useWalletStore.getInitialState());
+});
+describe("wallet generation", () => {
+  it("blocks keyboard generation for a PDF or disconnected wallet even with a saved key", async () => {
+    const chat = vi.fn();
+    useWalletStore.setState({
+      selected: true,
+      connection: {
+        status: "connected",
+        providerName: "Auto",
+        session: { providerId: "aiwallet", model: "", chat },
+      },
+    });
+    useCharacterStore.setState({ characters: [{ ...characterFixture, characterSheet: "sheet" }] });
+    const { result } = renderHook(useGeneration);
+    expect(result.current.ready).toBe(false);
+    await act(async () => result.current.handleGenerate());
+    act(() => {
+      useCharacterStore.setState({ characters: [characterFixture] });
+      useWalletStore.setState({ connection: null });
+    });
+    expect(result.current.ready).toBe(false);
+    await act(async () => result.current.handleGenerate());
+    expect(chat).not.toHaveBeenCalled();
+    expect(generateFlavorTextAction).not.toHaveBeenCalled();
+    act(() => result.current.wallet.switchToApiKey());
+    await act(async () => result.current.handleGenerate());
+    expect(generateFlavorTextAction).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the scene after a wallet error and never falls back to the saved key", async () => {
+    const chat = vi
+      .fn()
+      .mockRejectedValueOnce({ status: 429 })
+      .mockResolvedValueOnce({
+        message: { content: "- Ready for an encore?" },
+        finishReason: "stop",
+      });
+    useWalletStore.setState({
+      selected: true,
+      connection: {
+        status: "connected",
+        providerName: "Auto",
+        session: { providerId: "aiwallet", model: "", chat },
+      },
+    });
+    const { result } = renderHook(useGeneration);
+    act(() => result.current.setContext("A concert"));
+    await act(async () => result.current.handleGenerate());
+    expect(result.current.error).toMatch(/usage limit/);
+    expect(result.current.context).toBe("A concert");
+    await act(async () => result.current.handleGenerate());
+    expect(result.current.results[0].text).toBe("Ready for an encore?");
+    expect(generateFlavorTextAction).not.toHaveBeenCalled();
+  });
 });
 describe("writing sessions", () => {
   it.each(["success", "failure"])(

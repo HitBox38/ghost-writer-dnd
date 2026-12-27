@@ -1,6 +1,6 @@
 # Ghost Writer
 
-A client-side web application for D&D players to generate AI-powered flavor text for their characters, specifically combat quips (like Vicious Mockery) and character catchphrases. All data is stored locally with a BYOK (Bring Your Own Key) model for AI providers.
+Ghost Writer helps D&D players write combat quips and catchphrases in character. Bring your own API key or opt into the AI Wallet beta for text-only generation.
 
 ## Features
 
@@ -40,7 +40,7 @@ A client-side web application for D&D players to generate AI-powered flavor text
   - DeepSeek
   - Cohere
   - Cerebras
-- Provider keys stored locally and sent through the app server to the chosen provider for generation and connection tests
+- Provider keys stored locally and sent through the app server for model discovery, generation and connection tests
 - Live model selection with search for each provider
 - Model choices are limited to text output; attaching a PDF character sheet narrows them to models compatible with inline PDFs
 - Temperature slider (0-1) for creativity control
@@ -100,14 +100,24 @@ pnpm dev
 
 ## Usage
 
-### First-Time Setup
+### AI Wallet beta
+
+In **Settings → AI connections** or the workspace's **AI settings**, select **Connect with AI Wallet**. Approve this site in [AI Wallet](https://tensorpass.app/wallet) and choose an account there. The account's terms, usage limits and charges apply. If you install the extension, reload Ghost Writer and connect again.
+
+The tab remembers your choice across reloads. The wallet controls model selection, including automatic routing. **Use an API key** switches back to your saved provider. **Disconnect** removes this site's wallet access. Characters with PDF sheets require the API-key flow.
+
+The browser loads [TensorPass AI Connect](https://github.com/tensorpass/aiconnect) on opt-in. It sends the character's text and scene prompt through the wallet session. There is no site key, free-answer gateway or web sign-in in this integration. Set `NEXT_PUBLIC_AI_WALLET_BETA=false` at build time and redeploy to disable the beta.
+
+AI Connect © 2026 TensorPass. [License and notice](public/licenses/aiconnect.txt)
+
+### First-Time Setup with an API key
 
 1. **Configure API Key**:
    - Click the Settings icon in the top-right corner
    - Select your preferred AI provider (OpenAI, Anthropic, Google, or OpenRouter)
    - Enter your API key
    - Optionally test the connection
-   - Your API key is stored locally and never leaves your browser
+   - Save the key and select the provider you want to use
 
 2. **Create a Character**:
    - Click "Create First Character" or use the profile selector
@@ -122,8 +132,7 @@ pnpm dev
 2. **Select Character**: Choose your character from the profile dropdown
 3. **Configure Generation** (left panel):
    - Choose generation type (Combat Quips or Catchphrases)
-   - Select AI provider and model
-   - Adjust temperature (0-1) for creativity
+   - With an API key, select your provider and model and adjust creativity
    - Set number of results (1-25)
    - Add optional context
 4. **Generate**: Click the Generate button or press Ctrl+Enter
@@ -149,11 +158,10 @@ pnpm dev
 
 ## Privacy & Security
 
-- ✅ All data stored in browser's localStorage
-- ✅ API keys never leave your browser
-- ✅ No backend or database
-- ✅ No telemetry or tracking
-- ✅ Export excludes API keys for security
+- Character profiles, saved lines and settings live in this browser. Exports exclude API keys and wallet access.
+- In API-key mode, Ghost Writer's server receives the selected key to contact your provider. Generation also sends your character, including any attached PDF, to the server.
+- In wallet mode, the wallet holds the credentials. The selected account receives the prompt through the wallet. Ghost Writer's generation server action is skipped.
+- The app includes Vercel Analytics.
 
 ## Project Structure
 

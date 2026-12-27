@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useCharacterStore } from "@/stores/character-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
+import { useWalletStore } from "@/stores/wallet-store";
 export const Providers = ({ children }: { children: React.ReactNode }) => {
   const loadCharacters = useCharacterStore((state) => state.loadCharacters);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
@@ -15,6 +16,7 @@ export const Providers = ({ children }: { children: React.ReactNode }) => {
     });
   }, [resultLayout]);
   useEffect(() => {
+    useWalletStore.getState().restore();
     loadCharacters();
     loadSettings();
   }, [loadCharacters, loadSettings]);

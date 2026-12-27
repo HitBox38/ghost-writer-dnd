@@ -836,6 +836,80 @@ summary span {
 .settings-content > h2 {
   margin-bottom: 10px;
 }
+.wallet-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-block: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.wallet-info {
+  flex: 1 1 32ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.wallet-info h3,
+.api-keys-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  font:
+    600 17px/1.4 var(--font-interface),
+    sans-serif;
+  color: var(--foreground);
+}
+.wallet-info .ai-engine-badge {
+  margin-left: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wallet-info strong {
+  color: var(--foreground);
+}
+.wallet-info .inline-error {
+  margin-top: 8px;
+  color: var(--foreground);
+}
+.wallet-install {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.api-keys-heading {
+  margin-top: 22px;
+}
+.ai-settings-body .wallet-connection {
+  min-width: 0;
+  padding-block: 8px 16px;
+}
+.ai-settings-body .wallet-connection:last-child {
+  padding-bottom: 0;
+  border: 0;
+}
+.ai-settings-body .wallet-connection:not(:first-child) {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.ai-settings-body .wallet-info {
+  font-size: 14px;
+}
+.ai-settings-body .wallet-info h3 {
+  font-size: 15px;
+}
+.ai-settings-body .wallet-connection .provider-actions {
+  width: 100%;
+}
+.ai-settings-body .wallet-connection button[data-slot] {
+  flex: auto;
+  font-size: 14px;
+}
 .settings-intro {
   color: var(--muted-foreground);
   margin-bottom: 26px;

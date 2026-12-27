@@ -3,6 +3,7 @@
 import { AI_PROVIDERS } from "@/lib/types";
 import { useState } from "react";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useWalletStore } from "@/stores/wallet-store";
 import { testProviderAction } from "@/components/settings/settings-screen/api";
 import { toast } from "sonner";
 export const useProviderConnection = ({
@@ -17,7 +18,8 @@ export const useProviderConnection = ({
   const [testing, setTesting] = useState(false);
   const [verifiedKey, setVerifiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const active = settings.provider === provider.id;
+  const walletSelected = useWalletStore((state) => state.selected);
+  const active = !walletSelected && settings.provider === provider.id;
   const dirty = draft.trim() !== savedKey;
   const save = () => {
     try {

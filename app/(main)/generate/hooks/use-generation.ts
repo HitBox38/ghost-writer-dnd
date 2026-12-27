@@ -2,6 +2,8 @@ import { useCharacterStore } from "@/stores/character-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { EMPTY_SESSION, useWorkspaceStore, type WritingSession } from "@/stores/workspace-store";
 import { generateFlavorTextAction } from "@/app/(main)/generate/actions";
+import { useWalletStore } from "@/stores/wallet-store";
+import { generateWithWallet } from "@/lib/wallet/generate";
 import { toast } from "sonner";
 import { copyLine } from "@/lib/clipboard";
 import type {
@@ -15,9 +17,15 @@ export const useGeneration = () => {
   const { characters, activeCharacterId, addFavorite, removeFavorite } = useCharacterStore();
   const { settings, updateSettings, setProvider } = useSettingsStore();
   const { sessions, updateSession } = useWorkspaceStore();
+  const wallet = useWalletStore();
   const activeCharacter =
     characters.find((character) => character.id === activeCharacterId) ?? null;
   const session = (activeCharacterId && sessions[activeCharacterId]) || EMPTY_SESSION;
+  const ready =
+    !wallet.busy &&
+    (wallet.selected
+      ? Boolean(wallet.connection && !activeCharacter?.characterSheet)
+      : Boolean(settings.apiKey && settings.model));
   const patch = (updates: Partial<typeof session>) => {
     if (activeCharacterId) updateSession(activeCharacterId, updates);
   };
@@ -31,7 +39,10 @@ export const useGeneration = () => {
   const favorites = new Set(
     session.results.filter((result) => findFavorite(result)).map((result) => result.id),
   );
-  const handleGenerate = () => runGeneration(activeCharacter, session, settings);
+  const handleGenerate = async () => {
+    if (!ready || wallet !== useWalletStore.getState()) return;
+    await runGeneration(activeCharacter, session, settings, wallet);
+  };
   const handleToggleFavorite = (result: GenerationResult) => {
     if (!activeCharacter) return;
     try {
@@ -46,6 +57,8 @@ export const useGeneration = () => {
     ...session,
     favorites,
     settings,
+    wallet,
+    ready,
     activeCharacter,
     handleGenerate,
     handleToggleFavorite,
@@ -76,12 +89,11 @@ const runGeneration = async (
   activeCharacter: CharacterProfile | null,
   session: WritingSession,
   settings: Settings,
+  wallet: ReturnType<typeof useWalletStore.getState>,
 ) => {
   const { updateSession } = useWorkspaceStore.getState();
   if (
     !activeCharacter ||
-    !settings.apiKey ||
-    !settings.model ||
     session.isGenerating ||
     useWorkspaceStore.getState().sessions[activeCharacter.id]?.isGenerating ||
     !Number.isInteger(session.resultCount) ||
@@ -101,17 +113,25 @@ const runGeneration = async (
     requestId,
   });
   try {
-    const results = await generateFlavorTextAction(
-      activeCharacter,
-      generationType,
-      settings.provider,
-      settings.model,
-      settings.apiKey,
-      settings.temperature,
-      context,
-      resultCount,
-      settings.reasoningEffort ?? "provider-default",
-    );
+    const results = wallet.selected
+      ? await generateWithWallet(
+          wallet.connection,
+          activeCharacter,
+          generationType,
+          resultCount,
+          context,
+        )
+      : await generateFlavorTextAction(
+          activeCharacter,
+          generationType,
+          settings.provider,
+          settings.model,
+          settings.apiKey,
+          settings.temperature,
+          context,
+          resultCount,
+          settings.reasoningEffort ?? "provider-default",
+        );
     // Resetting or replacing local data invalidates pending provider responses.
     if (isCurrent()) {
       updateSession(id, {

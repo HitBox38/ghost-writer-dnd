@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from "./constants";
 import { create } from "zustand";
 import { emptyApiKeys } from "@/lib/types";
 import { storage } from "@/lib/storage";
+import { useWalletStore } from "@/stores/wallet-store";
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   loadSettings: () => {
@@ -53,6 +54,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       apiKey: currentSettings.apiKeys[provider] || "",
     };
     storage.saveSettings(settings);
+    useWalletStore.getState().switchToApiKey();
     set({
       settings,
     });
@@ -143,6 +145,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
   clearAllData: async () => {
     storage.clearAll();
+    useWalletStore.getState().switchToApiKey();
     set({
       settings: DEFAULT_SETTINGS,
     });

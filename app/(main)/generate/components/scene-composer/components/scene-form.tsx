@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { SidebarFooter } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { walletEnabled } from "@/stores/wallet-store";
 import type { useSceneComposer } from "@/app/(main)/generate/components/scene-composer/hooks/use-scene-composer";
 export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer> }) => {
   const { onGenerate, generation, resultCount, settings, error, isGenerating } = state;
@@ -24,13 +25,35 @@ export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer
     >
       <SceneFields state={state} />
       <SidebarFooter className="scene-footer">
-        {!settings.apiKey && (
+        {generation.wallet.selected && generation.activeCharacter?.characterSheet ? (
           <p className="inline-notice">
-            Connect a provider to start writing.{" "}
-            <Link href="/settings/connections">
-              Configure provider <ArrowRight size={14} />
-            </Link>
+            AI Wallet beta only supports text. This character has a PDF.{" "}
+            <button
+              type="button"
+              className="text-action underline"
+              onClick={generation.wallet.switchToApiKey}
+            >
+              Switch to an API key
+            </button>
           </p>
+        ) : generation.wallet.selected &&
+          !generation.wallet.connection &&
+          !generation.wallet.busy ? (
+          <p className="inline-notice">
+            AI Wallet disconnected. Reconnect in AI settings or switch to an API key.
+          </p>
+        ) : (
+          !generation.wallet.selected &&
+          !settings.apiKey && (
+            <p className="inline-notice">
+              {walletEnabled
+                ? "Connect AI Wallet or add an API key to start writing."
+                : "Connect a provider to start writing."}{" "}
+              <Link href="/settings/connections">
+                Configure provider <ArrowRight size={14} />
+              </Link>
+            </p>
+          )
         )}
         {error && (
           <p className="inline-error" role="alert">
@@ -42,8 +65,7 @@ export const SceneForm = ({ state }: { state: ReturnType<typeof useSceneComposer
           className="generate-action"
           disabled={
             isGenerating ||
-            !settings.apiKey ||
-            !settings.model ||
+            !generation.ready ||
             !Number.isInteger(resultCount) ||
             resultCount < 1 ||
             resultCount > 25
